@@ -1,6 +1,7 @@
+import {displayLocale} from './i18n/translate';
 import React,{useEffect,useState} from 'react';
 const stageName={soon:'即將到期',breached:'已超時',escalated:'超時升級'};
-const stamp=v=>new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+const stamp=v=>new Date(v).toLocaleString(displayLocale(),{timeZone:'Asia/Taipei',hour12:false});
 export default function SlaEvents({userId,onWorkOrder}){
  const [rows,setRows]=useState([]),[filter,setFilter]=useState('active'),[selected,setSelected]=useState(''),[note,setNote]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  useEffect(()=>{let alive=true;setRows([]);setSelected('');setNote('');const load=async()=>{try{const res=await fetch('/api/sla-events?userId='+encodeURIComponent(userId)),data=await res.json();if(!res.ok)throw Error(data.error);if(alive){setRows(data);setError('');}}catch(e){if(alive)setError(e.message);}};load();const timer=setInterval(load,30000);return()=>{alive=false;clearInterval(timer);};},[userId]);

@@ -1,3 +1,4 @@
+import {normalizeQuestion} from './query-language.mjs';
 import {queryData} from './data-query.mjs';
 import {sensorReadings,sensorStatus,sensorValue} from './sensors.mjs';
 export const operationsTopics=[
@@ -9,13 +10,14 @@ export const operationsTopics=[
 ];
 const states={assigned:'已指派',working:'處理中',review:'待驗收',closed:'已結案',pending:'待巡檢',completed:'已完成'};
 export function resolveScope(question,previous='all'){
+ question=normalizeQuestion(question);
  const rack=question.toUpperCase().match(/4F-([AB])-(\d{1,2})\b/);
  if(rack)return `4F-${rack[1]}-${rack[2].padStart(2,'0')}`;
- if(/全區|全部區域|整個\s*4F|4F\s*目前\s*PUE/i.test(question))return 'all';
+ if(/全區|全部區域|整個\s*4F|4F.*PUE|PUE.*4F/i.test(question)&&!/([AB])\s*區/i.test(question))return 'all';
  return question.toUpperCase().match(/([AB])\s*區/)?.[1]||previous;
 }
 export function queryOperations(question,data,previous='all',now=Date.now()){
- const q=question.trim(),scope=resolveScope(q,previous),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
+ const q=normalizeQuestion(question),scope=resolveScope(q,previous),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
  const racks=(data.telemetry?.racks||[]).filter(r=>scope==='all'||r.zone===scope||r.id===scope),ids=new Set(racks.map(r=>r.id));
  const applies=r=>ids.has(r.rackId)||(r.rackIds||r.maintenance?.rackIds||r.placements?.map(p=>p.rackId)||[]).some(id=>ids.has(id));
  const source=`查詢時間 ${new Date(now).toISOString()} · 遙測 ${data.telemetry?.timestamp||'未提供'}`;

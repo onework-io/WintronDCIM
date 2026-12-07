@@ -1,7 +1,8 @@
+import {normalizeQuestion} from './query-language.mjs';
 import {analyzeEnergy} from './history.mjs';
 // Read-only, deterministic interpretation for the local RFI demonstration.
 export function queryData(question,data){
- const q=question.trim(),t=data.telemetry;
+ const q=normalizeQuestion(question),t=data.telemetry;
  const result=(text,columns=[],rows=[],advice=[],filter='4F A／B 區 · 最新快照')=>({text,columns,rows,advice,filter,source:`機房模擬資料 · ${t.timestamp}`,action:null,dataQuery:true});
  if(/本月|上月|月報|2026-\d{2}/.test(q)&&/能耗|用電|耗電|PUE|月報|能源/i.test(q)){
  const month=q.match(/2026-\d{2}/)?.[0]||(/上月/.test(q)?'2026-10':'2026-11'),z=q.toUpperCase().match(/([AB])\s*區/)?.[1]||'all';

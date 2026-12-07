@@ -1,6 +1,7 @@
+import {normalizeQuestion} from './query-language.mjs';
 import {demand,stateNames,baselineDemand} from './rfi.mjs';
 export function answerQuestion(question,run){
- const q=question.trim(),reduction=run.units.filter(u=>run.selected.includes(u.id)).reduce((n,u)=>n+u.reduction,0);
+ const q=normalizeQuestion(question),reduction=run.units.filter(u=>run.selected.includes(u.id)).reduce((n,u)=>n+u.reduction,0);
  const source=`${run.id} · T+${run.minute} 分 · ${stateNames[run.state]}`;
  const reply=(text,action='control')=>({text,action,source});
  if(/報告|紀錄|記錄|摘要/.test(q))return reply(`事件目前為「${stateNames[run.state]}」。目前需量 ${demand(run)} kW，累積 ${run.logs.length} 筆操作紀錄。${run.state==='completed'?'空調均已復載，可查看完整事件報告。':'流程尚未完成，報告會顯示目前進度。'}`,'report');

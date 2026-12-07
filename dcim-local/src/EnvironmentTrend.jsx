@@ -1,6 +1,8 @@
+import {localizeText,displayLocale} from './i18n/translate';
+import {localizedBlob} from './i18n/exports';
 import React,{useMemo,useState} from 'react';
-const clock=t=>new Intl.DateTimeFormat('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false}).format(t);
-const stamp=t=>new Intl.DateTimeFormat('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(t);
+const clock=t=>new Intl.DateTimeFormat(displayLocale(),{hour:'2-digit',minute:'2-digit',hour12:false}).format(t);
+const stamp=t=>new Intl.DateTimeFormat(displayLocale(),{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(t);
 const domains={temperature:[18,32],humidity:[30,70],co2:[300,1100],pm25:[0,40]};
 function reading(key,zone,t){const n=t/300000,noise=(Math.sin(n*12.9898+(zone==='A'?2:9))*43758.5453)%1;const base={temperature:zone==='A'?22.4:24.1,humidity:zone==='A'?44:47,co2:zone==='A'?580:640,pm25:zone==='A'?9:13}[key],amp={temperature:1.2,humidity:3,co2:65,pm25:3}[key];return +(base+amp*(Math.sin(n/17)*.6+Math.sin(n/4)*.2+noise*.35)).toFixed(1);}
 export default function EnvironmentTrend({metric,zone,hours,timestamp}){
@@ -9,7 +11,7 @@ export default function EnvironmentTrend({metric,zone,hours,timestamp}){
  const rows=useMemo(()=>Array.from({length:hours*12+1},(_,i)=>{const t=end-hours*3600000+i*300000;return {t,A:reading(metric.key,'A',t),B:reading(metric.key,'B',t)};}),[end,hours,metric.key]);
  const zones=(zone==='all'?['A','B']:[zone]).filter(z=>visible[z]);const [min,max]=domains[metric.key],x=i=>58+i*884/(rows.length-1),y=v=>230-(v-min)/(max-min)*190;
  const index=cursor===null?rows.length-1:Math.min(cursor,rows.length-1),row=rows[index],all=rows.flatMap(r=>zones.map(z=>r[z]));
- function download(){const csv=['timestamp,zone,metric,value,unit,source',...rows.flatMap(r=>zones.map(z=>[new Date(r.t).toISOString(),z,metric.key,r[z],metric.unit,'simulation'].join(',')))].join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`environment-${metric.key}-${hours}h.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ function download(){const csv=['timestamp,zone,metric,value,unit,source',...rows.flatMap(r=>zones.map(z=>[new Date(r.t).toISOString(),z,metric.key,r[z],metric.unit,'simulation'].join(',')))].join('\r\n');const url=URL.createObjectURL(localizedBlob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=localizeText(`environment-${metric.key}-${hours}h.csv`);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  return <article className="panel env-trend"><header><div><span className="env-trend-eyebrow">HISTORICAL TREND / 歷史趨勢</span><h3>{metric.name}趨勢 <small>{metric.unit}</small></h3></div><div className="env-trend-actions"><label><input type="checkbox" checked={thresholds} onChange={e=>setThresholds(e.target.checked)}/>門檻線</label><button onClick={()=>setPaused(paused===null?end:null)}>{paused===null?'暫停更新':'恢復更新'}</button><button disabled={!zones.length} onClick={download}>匯出 CSV</button></div></header>
  <div className="env-trend-meta"><span>{stamp(rows[0].t)} — {stamp(end)} · 每 5 分鐘 · {rows.length} 筆／區</span><b>{paused===null?'● 自動更新':'Ⅱ 已暫停'}</b></div>
  <div className="env-chart-legend">{(zone==='all'?['A','B']:[zone]).map(z=><button key={z} aria-pressed={visible[z]} onClick={()=>setVisible(v=>({...v,[z]:!v[z]}))} className={visible[z]?'':'muted'}><i style={{background:z==='A'?'#5bdfdc':'#a59bff'}}/>Zone {z} {visible[z]?'顯示':'隱藏'}</button>)}<span>滑動讀值 · 可用下方滑桿精確選取時間</span></div>

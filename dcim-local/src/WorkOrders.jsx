@@ -1,9 +1,12 @@
+import {matchesText} from './i18n/translate';
+import {localizeText,displayLocale} from './i18n/translate';
+import {localizedBlob} from './i18n/exports';
 import RecommendationOutcome from './RecommendationOutcome';
 import {WorkSlaPanel,WorkSlaDetail} from './WorkSla';
 import {defaultSla,validateSla,workSla} from '../shared/work-sla.mjs';
 import React,{useEffect,useRef,useState} from 'react';
 import {workStates,workActions,workCsv} from '../shared/workorders.mjs';
-const stamp=s=>new Date(s).toLocaleString('zh-TW',{hour12:false});
+const stamp=s=>new Date(s).toLocaleString(displayLocale(),{hour12:false});
 const priority={critical:'高',warning:'中',info:'低'};
 const actions={...workActions,capacityCancel:'取消上架並釋放資源'};
 function Steps({labels,index}){return <ol className="wo-steps">{labels.map((s,i)=><li key={s} className={i<=index?'on':''} aria-current={i===index?'step':undefined}><i>{i<index?'✓':i+1}</i>{s}</li>)}</ol>}
@@ -23,7 +26,7 @@ export function WorkOrders({alerts,users,initialAlert,initialId,onAssetsChanged,
  const selected=rows.find(w=>w.id===id),source=alerts.find(a=>a.id===form.alertId);
  useEffect(()=>{setDueDraft(selected?.due||'');setMaintenanceStart(selected?.maintenancePlan?.window.start||'');setMaintenanceEnd(selected?.maintenancePlan?.window.end||'');setNextOwner('');},[id,selected?.revision]);
  const actor=users.find(u=>u.id===actorId),eligibleOwners=users.filter(u=>u.enabled&&u.role!=='唯讀'&&u.id!==selected?.assigneeId&&u.id!==selected?.reviewerId);
- function saveFile(filename,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ function saveFile(filename,content,type){const url=URL.createObjectURL(localizedBlob([content],{type}));const a=document.createElement('a');a.href=url;a.download=localizeText(filename);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function exportRecord(){const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));saveFile(selected.id+'-處置紀錄.html',`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>${esc(selected.id)} 處置紀錄</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;line-height:1.8;padding:20px}section{border-bottom:1px solid #ddd;padding:12px 0}p{white-space:pre-wrap}small{color:#555}</style><h1>工單處置紀錄 ${esc(selected.id)}</h1><p>4F A／B 區 · 本機資料</p><h2>${esc(selected.title)}</h2><p>設備：${esc(selected.device||selected.rackId)}<br>狀態：${esc(workStates[selected.state])}<br>受派人：${esc(name(selected.assigneeId))}<br>驗收人：${esc(name(selected.reviewerId))}<br>期限：${esc(selected.due||'未指定')}</p><p>${esc(selected.description||selected.title)}</p><h2>完整歷程</h2>${selected.logs.map(l=>`<section><b>${esc(actions[l.action]||l.action)}</b><br><small>${esc(l.actor)} · ${esc(stamp(l.at))}</small><p>${esc(l.note)}</p></section>`).join('')}</html>`,'text/html;charset=utf-8');}
  async function load(){const r=await fetch('/api/workorders');const d=await r.json();if(!r.ok)throw Error(d.error);setRows(d);setId(prev=>prev||d[0]?.id||'');}
  useEffect(()=>{load().catch(e=>setError(e.message));},[]);
@@ -32,7 +35,7 @@ export function WorkOrders({alerts,users,initialAlert,initialId,onAssetsChanged,
  function close(){if(busy)return;dialog.current.close();trigger.current?.focus();}
  const field=(key,value)=>setForm(f=>({...f,[key]:value}));
  async function send(action){if(busy)return;setBusy(true);setError('');try{const r=await fetch('/api/workorders'+(action?`/${id}/${action}`:''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action?{revision:selected.revision,actorId,note,installAssets:action==='approve'&&selected.sourceType==='capacity',...(action==='maintenanceReschedule'?{start:maintenanceStart,end:maintenanceEnd}:{}),...(action==='schedule'?{due:dueDraft}:{}),...(action==='reassign'?{assigneeId:nextOwner}:{})}:form)});const d=await r.json();if(!r.ok)throw Error(d.error);await load();if(d.installedAssetIds?.length)await onAssetsChanged?.();setId(d.id);setNote('');setDetailOpen(true);if(!action){setCreated(d);setStep(2);}}catch(e){setError(e.message);await load().catch(()=>{});}finally{setBusy(false);}}
- const visible=rows.filter(w=>(slaFilter==='all'||workSla(w,sla,slaNow).status===slaFilter)&&(owner==='all'||w.assigneeId===owner)&&(urgency==='all'||(urgency==='overdue'?overdue(w):w.priority===urgency))&&(filter==='all'||w.state===filter)&&(zone==='all'||(w.rackIds||[w.rackId]).some(r=>r?.split('-')[1]===zone))&&[w.id,w.title,(w.rackIds||[w.rackId]).join(' '),name(w.assigneeId)].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const visible=rows.filter(w=>(slaFilter==='all'||workSla(w,sla,slaNow).status===slaFilter)&&(owner==='all'||w.assigneeId===owner)&&(urgency==='all'||(urgency==='overdue'?overdue(w):w.priority===urgency))&&(filter==='all'||w.state===filter)&&(zone==='all'||(w.rackIds||[w.rackId]).some(r=>r?.split('-')[1]===zone))&&matchesText([w.id,w.title,(w.rackIds||[w.rackId]).join(' '),name(w.assigneeId)].join(' '),query.toLowerCase()));
  const index={assigned:1,working:2,review:3,closed:3}[selected?.state]||0;
  return <section className="ops wo-workspace">
  <header className="panel ops-heading"><div><span className="eyebrow">MAINTENANCE WORKFLOW</span><h2>告警與報修工單</h2><p>4F A／B 區 · 從事件通報到完工驗收</p></div><div className="wo-view-switch" role="group" aria-label="工單檢視方式"><button aria-pressed={view==='board'} onClick={()=>setView('board')}>看板檢視</button><button aria-pressed={view==='list'} onClick={()=>setView('list')}>清單檢視</button></div><button ref={trigger} className="primary" onClick={open}>＋ 建立報修工單</button></header>

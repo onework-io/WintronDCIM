@@ -1,3 +1,4 @@
+import {displayLocale} from './i18n/translate';
 import React,{useState,useEffect} from 'react';
 export default function InspectionEvidence({task,actor,busy,onSaved}){
  const [file,setFile]=useState(null),[note,setNote]=useState(''),[saving,setSaving]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -13,5 +14,5 @@ export default function InspectionEvidence({task,actor,busy,onSaved}){
 function EvidencePhoto({attachment:a}){
  const [url,setUrl]=useState(''),[error,setError]=useState('');
  useEffect(()=>{let alive=true,objectUrl;fetch(`/api/inspection-evidence/${a.id}`).then(r=>{if(!r.ok)throw Error('圖片讀取失敗');return r.blob();}).then(blob=>{if(alive){objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);}}).catch(e=>{if(alive)setError(e.message);});return()=>{alive=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};},[a.id]);
- return <figure style={{margin:0,width:220}}>{url&&<a href={url} target="_blank" rel="noreferrer"><img src={url} alt={a.note} style={{width:'100%',height:140,objectFit:'contain',background:'#111'}}/></a>}{error&&<span role="alert">{error}</span>}<figcaption>{a.note}<small style={{display:'block'}}>{a.uploadedBy} · {new Date(a.uploadedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</small>{url&&<a href={url} download={a.name}>下載 {a.name}</a>}</figcaption></figure>;
+ return <figure style={{margin:0,width:220}}>{url&&<a href={url} target="_blank" rel="noreferrer"><img src={url} alt={a.note} style={{width:'100%',height:140,objectFit:'contain',background:'#111'}}/></a>}{error&&<span role="alert">{error}</span>}<figcaption>{a.note}<small style={{display:'block'}}>{a.uploadedBy} · {new Date(a.uploadedAt).toLocaleString(displayLocale(),{timeZone:'Asia/Taipei'})}</small>{url&&<a href={url} download={a.name}>下載 {a.name}</a>}</figcaption></figure>;
 }

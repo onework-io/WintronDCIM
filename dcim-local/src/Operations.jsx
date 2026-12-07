@@ -1,3 +1,5 @@
+import {localizeText,displayLocale} from './i18n/translate';
+import {localizedBlob} from './i18n/exports';
 import DemandAnalysis from './DemandAnalysis';
 import EnergyCost from './EnergyCost';
 import EnergyPerformance from './EnergyPerformance';
@@ -5,10 +7,10 @@ import React,{useEffect,useState} from 'react';
 import {analyzeEnergy,months} from '../shared/history.mjs';
 import './operations.css';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const stamp=s=>new Date(s).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
-function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+const stamp=s=>new Date(s).toLocaleString(displayLocale(),{timeZone:'Asia/Taipei',hour12:false});
+function download(name,content,type){const url=URL.createObjectURL(localizedBlob([content],{type})),a=document.createElement('a');a.href=url;a.download=localizeText(name);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export function HistoryAnalysis({onDemand}){
- const [month,setMonth]=useState('2026-10'),[zone,setZone]=useState('all'),[report,setReport]=useState(false);const r=analyzeEnergy(month,zone),fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+ const [month,setMonth]=useState('2026-10'),[zone,setZone]=useState('all'),[report,setReport]=useState(false);const r=analyzeEnergy(month,zone),fmt=n=>n.toLocaleString(displayLocale(),{maximumFractionDigits:2});
  function exportReport(){download(`4F-${month}-${zone}-月報.html`,`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>4F 能源月報</title><style>body{font:16px system-ui;max-width:960px;margin:40px auto;line-height:1.8}td,th{padding:8px;border-bottom:1px solid #ccc}table{width:100%}</style><h1>4F 能源分析月報</h1><p>${esc(r.source)}</p><p>${esc(r.periodNote)}</p><h2>分析摘要</h2><p>${esc(r.text)}</p><h2>改善建議</h2><ul>${r.advice.map(a=>`<li>${esc(a)}</li>`).join('')}</ul><p>建議須經人員確認後執行。</p><table><tr><th>日期</th><th>IT kWh</th><th>冷卻 kWh</th><th>其他 kWh</th><th>設施 kWh</th></tr>${r.current.map(d=>`<tr><td>${d.date}</td><td>${d.itKwh}</td><td>${d.coolingKwh}</td><td>${d.otherKwh}</td><td>${d.facilityKwh}</td></tr>`).join('')}</table></html>`,'text/html;charset=utf-8');}
  return <section className="ops"><div className="panel ops-heading"><div><h2>能源歷史分析與 GenAI 月報</h2><p>4F A／B 區 · 月份比較、能源分類與改善建議</p></div><label>分析月份<select aria-label="分析月份" value={month} onChange={e=>{setMonth(e.target.value);setReport(false);}}>{months.map(m=><option key={m}>{m}</option>)}</select></label><label>分析區域<select aria-label="分析區域" value={zone} onChange={e=>{setZone(e.target.value);setReport(false);}}><option value="all">4F A／B 區</option><option value="A">A 區</option><option value="B">B 區</option></select></label></div>
  <p className="ops-note">{r.periodNote}。期間用電採日資料彙總，與即時功率分開計算。</p>

@@ -1,3 +1,5 @@
+import {localizeText,displayLocale} from './i18n/translate';
+import {localizedBlob} from './i18n/exports';
 import React,{useEffect,useRef,useState} from 'react';
 import {Sparkles,Send,ArrowRight,User,MessageSquare,Download,Plus,MapPin} from 'lucide-react';
 import {queryOperations,operationsTopics} from '../shared/operations-query.mjs';
@@ -20,9 +22,10 @@ export default function RfiChat({run,busy,onAnalyze,onNavigate,onOpen}){
  const snapshot=run.state==='new'?await onAnalyze():run;
  if(!snapshot)throw Error('分析未完成，請重試。');reply=answerQuestion(q,snapshot);
  }
- setMessages(m=>[...m,{role:'user',text:q},{role:'assistant',...reply,time:new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}),mode,eventId:mode==='decision'?run?.id:null}].slice(-80));setInput('');
+ setMessages(m=>[...m,{role:'user',text:q},{role:'assistant',...reply,time:new Date().toLocaleTimeString(displayLocale(),{hour:'2-digit',minute:'2-digit'}),mode,eventId:mode==='decision'?run?.id:null}].slice(-80));setInput('');
  }catch(e){setError(e.message||'查詢失敗');}finally{lock.current=false;setSending(false);field.current?.focus();}}
- function download(){const blob=new Blob([messages.map(m=>`${m.role==='user'?'使用者':'GenAI 營運助手'}${m.source?' · '+m.source:''}\n${m.text}\n${m.columns?.length?[m.columns,...m.rows].map(r=>r.join(' | ')).join('\n'):''}\n${(m.advice||[]).join('\n')}`).join('\n\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='4F-運維對話紀錄.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ function download(){const content=messages.map(m=>[localizeText(m.role==='user'?'使用者':'GenAI 營運助手')+(m.source?' · '+localizeText(m.source):''),localizeText(m.text),m.columns?.length?[m.columns,...m.rows].map(r=>r.map(v=>localizeText(String(v??''))).join(' | ')).join('\n'):'',(m.advice||[]).map(localizeText).join('\n')].filter(Boolean).join('\n')).join('\n\n');const blob=localizedBlob([content],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=localizeText('4F-運維對話紀錄.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
  const followups=messages.at(-1)?.followups||[];
  return <article className="panel operations-chat"><header className="operations-chat-heading"><div><span className="rfi-kicker">OPERATIONS ASSISTANT</span><h3><Sparkles size={22}/>GenAI 營運助手</h3><p>從機房狀態查詢，到工單、巡檢與處置建議。</p></div><div><button disabled={sending||!messages.length} onClick={download}><Download size={15}/>匯出對話</button><button disabled={sending||!messages.length} onClick={()=>{setMessages([]);setScope('all');setError('');}}><Plus size={15}/>新對話</button></div></header>
  <div className="operations-chat-workspace"><aside className="operations-chat-topics"><h4>查詢主題</h4>{operationsTopics.map(t=><button key={t.id} aria-pressed={topic===t.id&&mode==='query'} onClick={()=>{setTopic(t.id);setMode('query');}}>{t.name}<ArrowRight size={14}/></button>)}<label><MapPin size={14}/>查詢範圍<select aria-label="Chat 查詢範圍" value={scope} disabled={sending} onChange={e=>setScope(e.target.value)}><option value="all">4F 全區</option><option value="A">A 區</option><option value="B">B 區</option>{['A','B'].flatMap(z=>Array.from({length:z==='A'?11:22},(_,i)=>`4F-${z}-${String(i+1).padStart(2,'0')}`)).map(id=><option key={id}>{id}</option>)}</select></label><small>追問沿用所選範圍；問題中的區域或機櫃編號優先。</small></aside>
